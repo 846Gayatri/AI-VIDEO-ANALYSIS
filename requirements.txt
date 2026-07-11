@@ -1,0 +1,12 @@
+flask>=3.0.0
+openai-whisper
+moviepy==1.0.3
+opencv-python
+google-genai>=0.8.0
+python-dotenv
+Werkzeug>=3.0.0
+numpy
+Pillow
+imageio
+imageio-ffmpeg
+decorator==4.4.2

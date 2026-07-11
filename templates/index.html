@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Video Analysis System</title>
+  <meta name="description" content="Automatically analyze videos, get AI-powered summaries, and ask questions about any video content without watching the full video." />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>" />
+</head>
+<body>
+  <div class="app-layout">
+
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon">🎬</div>
+        <div>
+          <div class="logo-text">VideoAI</div>
+          <div class="logo-sub">Agentic Analysis</div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Recent Videos</div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        {% if videos %}
+          {% for v in videos %}
+          <a href="{{ url_for('analysis', video_id=v.id) }}"
+             class="sidebar-video-item"
+             id="sidebar-item-{{ v.id }}">
+            <div class="sidebar-video-thumb">🎥</div>
+            <div class="sidebar-video-info">
+              <div class="sidebar-video-name">{{ v.filename }}</div>
+              <div class="sidebar-video-meta">
+                {{ v.upload_time[:10] if v.upload_time else '' }}
+              </div>
+            </div>
+            <div class="status-dot
+              {% if v.status == 'ready' %}ready
+              {% elif v.status == 'error' %}error
+              {% else %}processing{% endif %}">
+            </div>
+          </a>
+          {% endfor %}
+        {% else %}
+          <div style="padding: 20px 12px; text-align: center; color: var(--text-muted); font-size: 12px;">
+            No videos yet.<br>Upload one to get started!
+          </div>
+        {% endif %}
+      </nav>
+    </aside>
+
+    <!-- ── Main Content ── -->
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-title gradient-text">AI Video Analysis</div>
+        <div style="display:flex; gap: 8px; align-items:center;">
+          <span class="badge" style="background: hsla(252,90%,68%,0.1); border: 1px solid hsla(252,90%,68%,0.25); color: var(--accent-primary);">
+            ✨ Powered by Gemini + Whisper
+          </span>
+        </div>
+      </header>
+
+      <!-- Hero -->
+      <section class="index-hero">
+        <div class="hero-badge">
+          <span>⚡</span> Agentic AI • No Full Watching Required
+        </div>
+        <h1 class="hero-title">
+          Understand Any Video<br />
+          <span class="gradient-text">Instantly with AI</span>
+        </h1>
+        <p class="hero-subtitle">
+          Upload a video and let AI extract audio, transcribe speech,
+          generate a smart summary, and answer your questions about the content —
+          even visual ones.
+        </p>
+
+        <!-- Feature pills -->
+        <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-bottom: 0;">
+          <div class="badge" style="background:hsla(158,75%,50%,0.1);border:1px solid hsla(158,75%,50%,0.2);color:var(--accent-green);">🎙️ Whisper Transcription</div>
+          <div class="badge" style="background:hsla(252,90%,68%,0.1);border:1px solid hsla(252,90%,68%,0.2);color:var(--accent-primary);">🤖 Gemini Summarization</div>
+          <div class="badge" style="background:hsla(280,80%,65%,0.1);border:1px solid hsla(280,80%,65%,0.2);color:var(--accent-purple);">👁️ Visual Frame Analysis</div>
+          <div class="badge" style="background:hsla(40,95%,58%,0.1);border:1px solid hsla(40,95%,58%,0.2);color:var(--accent-amber);">⏱️ Timestamp-Linked Answers</div>
+        </div>
+      </section>
+
+      <!-- Upload Zone -->
+      <section class="upload-section">
+        <div class="upload-zone" id="upload-zone">
+          <div class="upload-icon">📁</div>
+          <div class="upload-title">Drop your video here</div>
+          <div class="upload-subtitle">or click to browse files</div>
+          <div class="format-badges">
+            <span class="format-badge">MP4</span>
+            <span class="format-badge">MOV</span>
+            <span class="format-badge">AVI</span>
+            <span class="format-badge">MKV</span>
+            <span class="format-badge">WebM</span>
+            <span class="format-badge">M4V</span>
+          </div>
+          <input type="file" id="file-input" accept="video/*" />
+        </div>
+
+        <!-- Progress Card -->
+        <div class="upload-progress-card card" id="upload-progress-card" style="padding: 20px 24px;">
+          <div class="progress-header">
+            <span style="font-size: 22px;">🎬</span>
+            <span class="progress-filename" id="progress-filename">video.mp4</span>
+            <span id="progress-pct" style="font-size: 13px; font-weight:700; color: var(--accent-primary);">0%</span>
+          </div>
+          <div class="progress-bar-wrapper">
+            <div class="progress-bar" id="progress-bar"></div>
+          </div>
+          <p id="progress-label" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">Uploading…</p>
+          <div class="progress-steps" id="progress-steps">
+            <div class="progress-step" id="step-extracting_audio" data-step="extracting_audio">
+              <div class="step-indicator">⚡</div>
+              <span>Extract Audio</span>
+            </div>
+            <div class="progress-step" id="step-transcribing" data-step="transcribing">
+              <div class="step-indicator">🎙️</div>
+              <span>Transcribe</span>
+            </div>
+            <div class="progress-step" id="step-summarizing" data-step="summarizing">
+              <div class="step-indicator">🤖</div>
+              <span>Summarize</span>
+            </div>
+            <div class="progress-step" id="step-extracting_frames" data-step="extracting_frames">
+              <div class="step-indicator">🖼️</div>
+              <span>Frames</span>
+            </div>
+            <div class="progress-step" id="step-ready" data-step="ready">
+              <div class="step-indicator">✓</div>
+              <span>Ready</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recent Videos -->
+      {% if videos %}
+      <section class="recent-section">
+        <div class="section-title">Recent Videos</div>
+        <div class="videos-grid">
+          {% for v in videos %}
+          <a href="{{ url_for('analysis', video_id=v.id) }}" class="video-card">
+            <div class="video-card-thumb">🎬</div>
+            <div class="video-card-body">
+              <div class="video-card-name">{{ v.filename }}</div>
+              <div class="video-card-meta">
+                <span class="video-card-status
+                  {% if v.status == 'ready' %}status-ready-badge
+                  {% elif v.status == 'error' %}status-error-badge
+                  {% else %}status-processing-badge{% endif %}">
+                  {% if v.status == 'ready' %}✓ Ready
+                  {% elif v.status == 'error' %}✗ Error
+                  {% else %}⟳ Processing{% endif %}
+                </span>
+                <span style="font-size: 10px; color: var(--text-muted);">
+                  {{ v.upload_time[:10] if v.upload_time else '' }}
+                </span>
+              </div>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+    </main>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script>
+    // Page-specific: upload handling
+    initUploadPage();
+  </script>
+</body>
+</html>
